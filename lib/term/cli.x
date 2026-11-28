@@ -21,7 +21,7 @@
 (import x/repl/term)
 (import term/num term-num term-int)
 (import term/port port-open port-close port-baud?)
-(import term/view view-make view-size! view-rows view-cols)
+(import term/view view-make view-size! view-rows view-cols view-draw!)
 (import term/app app-resolve! app-make app-step! app-stopped)
 
 (def term-version "0.1.0")
@@ -47,14 +47,16 @@
       " 8N1 | " device " | x-term " term-version)))
 
 ; The loop: a step at a time until one stops the run, the view kept the
-; terminal's size while nothing comes.
+; terminal's size while nothing comes.  A step draws only after something
+; comes, so a resize draws the view itself.
 (def %loop
   (fn (self a v)
     (unless (app-step! a 250)
       (let ((size (Term window 0)))
         (unless (if (= (first size) (view-cols v)) (= (rest size) (view-rows v)) #f)
           (do (view-size! v (rest size) (first size))
-              (Sys fd-write 1 (%esc "[2J"))))))
+              (Sys fd-write 1 (%esc "[2J"))
+              (view-draw! v 1)))))
     (if (null? (app-stopped a)) (self a v) (app-stopped a))))
 
 (def %run
@@ -73,6 +75,7 @@
             (def a (app-make 0 1 (first port) v))
             (def token (Term raw! 0))
             (%say 1 (Str8 append (%esc "[?1049h") (%esc "[2J")))
+            (view-draw! v 1)
             (def why (guard (e (%err-text e)) (%loop a v)))
             (%say 1 (Str8 append (%esc "[0m") (%esc "[?25h") (%esc "[?1049l")))
             (Term restore! 0 token)
