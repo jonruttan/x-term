@@ -11,14 +11,20 @@
 ; middle of the board's screen.  Each of the three is a screen of
 ; x-lib-vt's, rendered at its place: the bytes the board sends are read
 ; into the board's screen as a VT102 reads them, and the status line and
-; the box are written into theirs as text and escapes.  A draw writes the
-; rows that changed, then puts the cursor where the board's screen has it.
+; the box are tui's Bar and Dialog, written into theirs a line at a time.
+; A draw writes the rows that changed, then puts the cursor where the
+; board's screen has it.
 ;
 ; A view is a vector: 0 the board's screen, 1 the status line's, 2 the
-; box's or nil, 3 rows, 4 columns, 5 the status text, 6 the box's lines.
+; box's or nil, 3 rows, 4 columns, 5 the status parts, 6 the box's lines.
+; The status parts are (START MIDDLE END), as Bar line takes them.
 (module term/view)
 
 (import x/type/vector)
+(import x/tui/style)
+(import tui/tile Tile tile-width tile-lines)
+(import tui/bar Bar)
+(import tui/dialog Dialog)
 (import vt/vt vt-make vt-make-history vt-feed! vt-render! vt-out vt-origin! vt-touch! vt-carry vt-cursor
   vt-cursor-shown? vt-cursor-keys? vt-row)
 (import x/core/doors str-make str->ptr ptr->int ptr-call str-byte-len ffi-dlopen ffi-dlsym int/)
@@ -34,42 +40,43 @@
 ; TEXT read into the screen H.
 (def %feed! (fn (_ h text) (vt-feed! h (ptr->int (str->ptr text)) (str-byte-len text)) h))
 
-; TEXT cut or padded with spaces to N bytes.
-(def %fit
-  (fn (_ n text)
-    (if (< n (str-byte-len text)) (Str8 sub text 0 n) (Str8 pad-right n #\space text))))
+(def %reverse-style (Style make (lit (reverse)) () ()))
+(def %bold-style (Style make (lit (bold)) () ()))
 
-; The status line's screen for COLS columns, showing TEXT in reverse.
+; The tile T written into the screen H, a line to a row from the top.
+(def %tile!
+  (fn (_ h t)
+    (List for-each
+      (fn (_ i)
+        (%feed! h (Str8 append (%esc "[") (term-num (+ i 1)) ";1H" (%esc "[0m")
+                    (Tile string (list (tile-width t) (list (List ref i (tile-lines t))))))))
+      (List range 0 (Tile height t)))
+    h))
+
+; The status line's screen for COLS columns, the PARTS a Bar in reverse.
 (def %status
-  (fn (_ cols text)
-    (def h (vt-origin! (vt-make-history 1 cols 0) 0 0))
-    (%feed! h (Str8 append (%esc "[H") (%esc "[0;7m") (%fit cols text) (%esc "[0m")))))
+  (fn (_ cols parts)
+    (%tile! (vt-origin! (vt-make-history 1 cols 0) 0 0)
+      (Bar line cols (first parts) (first (rest parts)) (first (rest (rest parts))) %reverse-style))))
 
-; The box around LINES, centred over ROWS x COLS: its screen, or nil when
-; there is no room for it.
+; The help's LINES as a Dialog, centred over ROWS x COLS: its screen, or
+; nil when there is no room for it.
 (def %box
   (fn (_ rows cols lines)
-    (def w (+ 4 (List fold (fn (_ m l) (if (< m (str-byte-len l)) (str-byte-len l) m)) 0 lines)))
-    (def n (+ 2 (List length lines)))
+    (def t (Dialog tile (Dialog make "" lines ()) (lit ascii) %bold-style))
+    (def w (Tile width t))
+    (def n (Tile height t))
     (if (if (< cols w) #t (< rows n)) ()
-      (do (def h (vt-origin! (vt-make-history n w 0) (int/ (- rows n) 2) (int/ (- cols w) 2)))
-          (def edge (fn (_ l m r) (Str8 append l (Str8 join "" (List map (fn (_ i) m) (List range 0 (- w 2)))) r)))
-          (%feed! h (Str8 append (%esc "[H") (%esc "[0;1m") (edge "+" "-" "+")))
-          (List for-each
-            (fn (_ i)
-              (%feed! h (Str8 append (%esc "[") (term-num (+ i 2)) ";1H"
-                          "| " (%fit (- w 4) (List ref i lines)) " |")))
-            (List range 0 (List length lines)))
-          (%feed! h (Str8 append (%esc "[") (term-num n) ";1H" (edge "+" "-" "+") (%esc "[0m")))))))
+      (%tile! (vt-origin! (vt-make-history n w 0) (int/ (- rows n) 2) (int/ (- cols w) 2)) t))))
 
-; A view of ROWS x COLS, the status line showing TEXT.
+; A view of ROWS x COLS, the status line showing PARTS.
 (def view-make
-  (fn (_ rows cols text)
+  (fn (_ rows cols parts)
     (def v (Vector make 7 ()))
     (Vector set! 0 (vt-origin! (vt-make (- rows 1) cols) 0 0) v)
     (Vector set! 3 rows v)
     (Vector set! 4 cols v)
-    (view-status! v text)))
+    (view-status! v parts)))
 
 ; The view at a new size: the board's screen keeps what fits, and every
 ; row is drawn again.
@@ -88,11 +95,11 @@
 (def view-screen (fn (_ v) (Vector ref 0 v)))
 (def view-help? (fn (_ v) (not (null? (Vector ref 2 v)))))
 
-; The status line set to TEXT.
+; The status line set to PARTS.
 (def view-status!
-  (fn (_ v text)
-    (Vector set! 5 text v)
-    (Vector set! 1 (vt-origin! (%status (view-cols v) text) (- (view-rows v) 1) 0) v)
+  (fn (_ v parts)
+    (Vector set! 5 parts v)
+    (Vector set! 1 (vt-origin! (%status (view-cols v) parts) (- (view-rows v) 1) 0) v)
     v))
 
 ; The help shown, LINES in a box.

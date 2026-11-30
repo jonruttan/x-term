@@ -1,6 +1,6 @@
 # Install copies this bundle to <share>/bundles/term, where `x term`
-# finds it: a bundle is installed when its files are there.  The screen library it
-# requires (jonruttan/x-lib-vt) is installed the same way.
+# finds it: a bundle is installed when its files are there.  The libraries it
+# requires (jonruttan/x-lib-vt and jonruttan/x-lib-tui) are installed the same way.
 
 X ?= x
 

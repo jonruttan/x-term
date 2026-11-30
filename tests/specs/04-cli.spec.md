@@ -30,11 +30,11 @@ before the port is opened.
 
 ## the status line
 
-### the speed, the frame and the device
+### the help key, the device, and the speed and frame
 
 ```x
 (import term/cli term-status)
 (term-status "/dev/ttyUSB0" 9600)
 ```
 ---
-    " C-a z for help | 9600 8N1 | /dev/ttyUSB0 | x-term 0.1.0"
+    (" C-a z for help" "/dev/ttyUSB0" "9600 8N1 | x-term 0.1.0 ")

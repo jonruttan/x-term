@@ -40,11 +40,13 @@
 (def %esc (fn (_ text) (Str8 append "\x1b" text)))
 (def %err-text (fn (_ e) (match ((Err err? e) (Err text e)) ((str? e) e) (#t "error"))))
 
-; The status line for the board on DEVICE at BAUD.
+; The status line's parts for the board on DEVICE at BAUD: the help key
+; at the start, the device in the middle, the line's settings at the end.
+; On a narrow terminal the end is what is kept.
 (def term-status
   (fn (_ device baud)
-    (Str8 append " C-a z for help | " (term-num baud)
-      " 8N1 | " device " | x-term " term-version)))
+    (list " C-a z for help" device
+      (Str8 append (term-num baud) " 8N1 | x-term " term-version " "))))
 
 ; The loop: a step at a time until one stops the run, the view kept the
 ; terminal's size while nothing comes.  A step draws only after something

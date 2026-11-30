@@ -40,11 +40,22 @@
 (def spec-has? (fn (_ text part) (not (null? (Str8 index-of part text)))))
 
 ; A run of x-term: a board on one pseudo-terminal, the terminal it is
-; drawn on another, a view of 24 x 80 between them.  (BOARD TERMINAL APP),
-; BOARD and TERMINAL the masters the spec plays.
+; drawn on another, a view of 11 x 24 between them, the least the help
+; fits in.  (BOARD TERMINAL APP), BOARD and TERMINAL the masters the
+; spec plays.  The spec is both ends in one process, so nothing reads the
+; terminal while a step draws: a macOS pty holds little, and a draw that
+; fills it waits for ever.  A step is taken with spec-step!, which reads
+; what it drew.
 (import term/port port-open)
 (import term/view view-make)
-(import term/app app-resolve! app-make)
+(import term/app app-resolve! app-make app-step!)
+
+; A step of the run R, waiting up to MS milliseconds: what it drew on the
+; terminal, as text.
+(def spec-step!
+  (fn (_ r ms)
+    (app-step! (List ref 2 r) ms)
+    (spec-text (spec-take (List ref 1 r)))))
 
 (def spec-run
   (fn (_)
@@ -55,4 +66,4 @@
     (Term raw! tty)
     (app-resolve!)
     (list (first board) (first terminal)
-      (app-make tty tty (first port) (view-make 24 80 " C-a z for help | spec")))))
+      (app-make tty tty (first port) (view-make 11 24 (list " C-a z for help" () "spec"))))))

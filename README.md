@@ -17,8 +17,9 @@ operand instead.
 
 ## Install
 
-It needs x-lang at the release `bundle.xon` declares, and the screen
-library [x-lib-vt](https://github.com/jonruttan/x-lib-vt).
+It needs x-lang at the release `bundle.xon` declares, the screen
+library [x-lib-vt](https://github.com/jonruttan/x-lib-vt) and the widget
+library [x-lib-tui](https://github.com/jonruttan/x-lib-tui).
 
     make install    copies the bundle to <share>/bundles/term
 
@@ -34,7 +35,9 @@ raises DTR and RTS, as the kernel does for every open.
 ## The screen
 
 The board's screen takes every row but the last, which is the status
-line: the speed, the frame, the device. What the board sends is read as a
+line, a Bar of x-lib-tui's: the help key, the device, then the speed and
+the frame, which are what stays when the terminal is narrow. What the
+board sends is read as a
 VT102 reads it, with x-lib-vt, and the rows that change are drawn. The
 terminal is raw, with no signal keys, so C-c goes to the board. When the
 board's program asks for its cursor keys as SS3 (`ESC [ ? 1 h`), the
@@ -46,7 +49,7 @@ C-a, then:
 
     x    leave x-term
     q    leave x-term
-    z    the commands, in a box over the screen
+    z    the commands, in a Dialog of x-lib-tui's over the screen
     C-a  send C-a
 
 While the box is shown, the next key closes it: a command's letter runs
@@ -57,9 +60,6 @@ the command, and any other key is dropped.
 Capture to a file, local echo, a line feed added to each carriage return,
 sending a file as text or Intel HEX, XMODEM both ways, named ports, the
 port's settings changed in x-term, and a break.
-
-On a host whose word is 4 bytes (the Raspberry Pi's 32-bit userland),
-x-lib-vt keeps no colours yet: every cell shows in the default colours.
 
 ## Tests
 
