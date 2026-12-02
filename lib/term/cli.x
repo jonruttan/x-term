@@ -20,7 +20,7 @@
 (import x/sys/opts)
 (import x/repl/term)
 (import term/num term-num term-int)
-(import term/port port-open port-close port-baud?)
+(import serial/port Serial)
 (import term/view view-make view-size! view-rows view-cols view-draw!)
 (import term/app app-resolve! app-make app-step! app-stopped)
 
@@ -66,7 +66,7 @@
     ; x.sh parks the user's terminal on fd 3 while the boot stream holds
     ; fd 0; it is taken back.
     (guard (_ ()) (when (Sys isatty 3) (do (Sys dup2 3 0) (Sys close 3))))
-    (def port (if (if (Term tty? 0) (Sys isatty 1) #f) (guard (e e) (port-open device baud)) ()))
+    (def port (if (if (Term tty? 0) (Sys isatty 1) #f) (guard (e e) (Serial open device baud)) ()))
     (match
       ((null? port) (do (%say 2 "x-term: not a terminal\n") 1))
       ((Err err? port) (do (%say 2 (Str8 append "x-term: " (%err-text port) "\n")) 1))
@@ -81,7 +81,7 @@
             (def why (guard (e (%err-text e)) (%loop a v)))
             (%say 1 (Str8 append (%esc "[0m") (%esc "[?25h") (%esc "[?1049l")))
             (Term restore! 0 token)
-            (port-close port)
+            (Serial close port)
             (if (str=? why "quit") 0
               (do (%say 2 (Str8 append "x-term: " why "\n")) 1)))))))
 
@@ -97,7 +97,7 @@
       ((Opts on? opts "-h") (do (%say 1 (Opts usage term-options)) 0))
       ((Opts on? opts "-V") (do (%say 1 (Str8 append "x-term " term-version "\n")) 0))
       ((null? device) (do (%say 2 (Str8 append "x-term: no device: give -D DEVICE\n" (Opts usage term-options))) 2))
-      ((if (null? baud) #t (not (port-baud? baud)))
+      ((if (null? baud) #t (not (Serial baud? baud)))
         (do (%say 2 (Str8 append "x-term: no such speed: " (Opts value opts "-b") "\n")) 2))
       (#t (%run device baud)))))
 

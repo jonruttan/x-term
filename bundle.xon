@@ -13,4 +13,7 @@
 ; The status line and the help box are its widgets.
 (requires-bundle "tui" "v0.1.0" "jonruttan/x-lib-tui")
 
+; The serial port, its settings and its lines.
+(requires-bundle "serial" "v0.1.0" "jonruttan/x-lib-serial")
+
 (entry run)
