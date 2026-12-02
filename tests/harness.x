@@ -46,7 +46,7 @@
 ; terminal while a step draws: a macOS pty holds little, and a draw that
 ; fills it waits for ever.  A step is taken with spec-step!, which reads
 ; what it drew.
-(import term/port port-open)
+(import serial/port Serial)
 (import term/view view-make)
 (import term/app app-resolve! app-make app-step!)
 
@@ -61,7 +61,7 @@
   (fn (_)
     (def board (spec-pty))
     (def terminal (spec-pty))
-    (def port (port-open (rest board) 9600))
+    (def port (Serial open (rest board) 9600))
     (def tty (File open (rest terminal) (list (lit rdwr) (lit noctty))))
     (Term raw! tty)
     (app-resolve!)

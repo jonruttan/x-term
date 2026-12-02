@@ -1,6 +1,6 @@
 # Install copies this bundle to <share>/bundles/term, where `x term`
 # finds it: a bundle is installed when its files are there.  The libraries it
-# requires (jonruttan/x-lib-vt and jonruttan/x-lib-tui) are installed the same way.
+# requires (jonruttan/x-lib-vt, x-lib-tui and x-lib-serial) are installed the same way.
 
 X ?= x
 

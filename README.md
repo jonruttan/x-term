@@ -18,19 +18,21 @@ operand instead.
 ## Install
 
 It needs x-lang at the release `bundle.xon` declares, the screen
-library [x-lib-vt](https://github.com/jonruttan/x-lib-vt) and the widget
-library [x-lib-tui](https://github.com/jonruttan/x-lib-tui).
+library [x-lib-vt](https://github.com/jonruttan/x-lib-vt), the widget
+library [x-lib-tui](https://github.com/jonruttan/x-lib-tui) and the
+serial-port library [x-lib-serial](https://github.com/jonruttan/x-lib-serial).
 
     make install    copies the bundle to <share>/bundles/term
 
 ## The port
 
-The port is set to the speed both ways, 8 data bits, no parity and one
-stop bit, with no flow control and the modem lines ignored. Bytes pass
-through unchanged in both directions: no carriage return is added or
-taken. Its settings are put back when x-term leaves, all but HUPCL,
-which stays off, so leaving x-term leaves DTR as it is. Opening the port
-raises DTR and RTS, as the kernel does for every open.
+The port is x-lib-serial's `Serial`. It is set to the speed both ways,
+8 data bits, no parity and one stop bit, with no flow control and the
+modem lines ignored. Bytes pass through unchanged in both directions: no
+carriage return is added or taken. Its settings are put back when x-term
+leaves, all but HUPCL, which stays off, so leaving x-term leaves DTR and
+RTS as they are. Opening the port raises DTR and RTS, as the kernel does
+for every open.
 
 ## The screen
 
