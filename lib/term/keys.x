@@ -7,7 +7,8 @@
 ; @license MIT No Attribution (MIT-0)
 ;
 ; Every byte typed goes to the port but C-a, which takes the next as a
-; command, with minicom's letters: x or q leaves, z shows the commands.
+; command, with minicom's letters: x or q leaves, f sends a break, z shows
+; the commands.
 ; C-a twice sends one C-a.  Any other key after C-a is dropped.  While the
 ; help is shown, the next key closes it: a command's letter then runs it,
 ; C-a waits for one, and any other key is dropped.
@@ -22,6 +23,7 @@
 ; The commands, each (BYTE NAME), lower and upper case alike.
 (def %commands
   (list (pair 120 (lit quit)) (pair 88 (lit quit)) (pair 113 (lit quit)) (pair 81 (lit quit))
+        (pair 102 (lit break)) (pair 70 (lit break))
         (pair 122 (lit help)) (pair 90 (lit help))))
 
 ; The command after C-a for BYTE, or nil.

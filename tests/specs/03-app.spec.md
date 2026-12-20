@@ -71,6 +71,21 @@ steps it and answers what it drew.
 ---
     "quit"
 
+### C-a f sends a break and the run goes on
+
+```x
+(import term/app app-stopped)
+(def r (spec-run))
+(Sys fd-write (List ref 1 r) "\x01f")
+(spec-step! r 500)
+(def stopped (app-stopped (List ref 2 r)))
+(Sys fd-write (List ref 1 r) "ok")
+(spec-step! r 500)
+(list stopped (spec-take (first r)))
+```
+---
+    (() (111 107))
+
 ### C-a z shows the help, and the next key closes it
 
 ```x
