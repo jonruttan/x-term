@@ -36,6 +36,15 @@ shown, from one read to the next.
 ---
     (0 ('send 97) ('command . 'quit))
 
+### C-a f sends a break, as does C-a F
+
+```x
+(import term/keys keys-read)
+(list (keys-read 0 (list 1 102 97)) (keys-read 0 (list 1 70)))
+```
+---
+    ((0 ('command . 'break) ('send 97)) (0 ('command . 'break)))
+
 ### C-a at the end of one read takes the first byte of the next
 
 ```x

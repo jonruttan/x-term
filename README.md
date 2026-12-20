@@ -49,8 +49,8 @@ arrows go as `ESC O A` to `D`.
 
 C-a, then:
 
-    x    leave x-term
-    q    leave x-term
+    x q  leave x-term
+    f    send a break: the line held at zero for a quarter to half a second
     z    the commands, in a Dialog of x-lib-tui's over the screen
     C-a  send C-a
 
@@ -61,7 +61,7 @@ the command, and any other key is dropped.
 
 Capture to a file, local echo, a line feed added to each carriage return,
 sending a file as text or Intel HEX, XMODEM both ways, named ports, the
-port's settings changed in x-term, and a break.
+and the port's settings changed in x-term.
 
 ## Tests
 

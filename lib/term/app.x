@@ -21,6 +21,7 @@
 (import x/sys/posix)
 (import x/sys/gc)
 (import x/core/doors str-make str->ptr ptr->int int->ptr ptr-set! ptr-call ffi-dlopen ffi-dlsym)
+(import serial/port Serial)
 (import term/keys keys-read keys-cursor)
 (import term/view view-resolve! view-help! view-close! view-help? view-feed! view-cursor-keys? view-draw!)
 
@@ -40,7 +41,7 @@
 (def %int (fn (_ r) (if (> r 2147483647) (- r 4294967296) r)))
 
 (def app-help
-  (list "C-a, then:" "" "x    leave x-term" "q    leave x-term" "z    this help" "C-a  send C-a" ""
+  (list "C-a, then:" "" "x q  leave x-term" "f    send a break" "z    this help" "C-a  send C-a" ""
         "Any key closes this."))
 
 ; An app reading keys on IN, drawing on OUT, its board on the port PORT,
@@ -84,6 +85,8 @@
       ((eq? (first action) (lit send))
         (%send! a (if (view-cursor-keys? (app-view a)) (keys-cursor what) what)))
       ((eq? what (lit quit)) (%stop! a "quit"))
+      ; The port is a descriptor here; Serial takes it as (FD . SAVED).
+      ((eq? what (lit break)) (do (Serial break! (pair (Vector ref 2 a) ())) a))
       ((eq? what (lit help)) (view-help! (app-view a) app-help))
       ((eq? what (lit close)) (view-close! (app-view a)))
       (#t a))))
