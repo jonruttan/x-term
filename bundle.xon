@@ -11,7 +11,10 @@
 (requires-bundle "vt" "v0.2.0" "jonruttan/x-lib-vt")
 
 ; The status line and the help box are its widgets.
-(requires-bundle "tui" "v0.1.0" "jonruttan/x-lib-tui")
+(requires-bundle "tui" "v0.3.0" "jonruttan/x-lib-tui")
+
+; What tui requires in turn: CI fetches only what is listed here.
+(requires-bundle "editor" "v0.3.0" "jonruttan/x-lib-editor")
 
 ; The serial port, its settings and its lines.
 (requires-bundle "serial" "v0.1.0" "jonruttan/x-lib-serial")
