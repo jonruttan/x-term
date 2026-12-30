@@ -45,9 +45,11 @@
         "Any key closes this."))
 
 ; An app reading keys on IN, drawing on OUT, its board on the port PORT,
-; shown in VIEW.
+; shown in VIEW.  The port is set not to wait: a read of it that found
+; nothing would hold the loop, and the keys with it.
 (def app-make
   (fn (_ in out port view)
+    (Sys nonblock! port)
     (def a (Vector make 8 ()))
     (Vector set! 0 in a) (Vector set! 1 out a) (Vector set! 2 port a) (Vector set! 3 view a)
     (Vector set! 4 0 a) (Vector set! 5 (str-make (+ %BUFFER 1)) a) (Vector set! 7 0 a)
@@ -57,7 +59,12 @@
 (def app-stopped (fn (_ a) (Vector ref 6 a)))
 (def %stop! (fn (_ a why) (Vector set! 6 why a) a))
 
-; BYTES written to the port, all of them.
+; Whether the call on the port that answered R failed only because the
+; port was not ready (EAGAIN).
+(def %later?
+  (fn (_ r) (eq? (Assoc get (lit sym) ((Err from-errno (Err errno-of r) (lit port)) data)) (lit eagain))))
+
+; BYTES written to the port, all of them, waiting while it is full.
 (def %send!
   (fn (_ a bytes)
     (def n (List length bytes))
@@ -66,17 +73,25 @@
     ((fn (self i l) (unless (null? l) (do (ptr-set! p i (first l) 1) (self (+ i 1) (rest l))))) 0 bytes)
     ((fn (self at)
        (when (< at n)
-         ((fn (_ k) (if (< k 1) (%stop! a "port closed") (self (+ at k))))
+         ((fn (_ k)
+            (match
+              ((< 0 k) (self (+ at k)))
+              ((if (< k 0) (%later? k) #f)
+                (do (Sys poll (list (pair (Vector ref 2 a) (list (lit out)))) 1000) (self at)))
+              (#t (%stop! a "port closed"))))
           (%int (ptr-call %c-write (Vector ref 2 a) (int->ptr (+ (ptr->int p) at)) (- n at))))))
      0)))
 
-; What the port has sent, read into the view.
-(def %hear!
+; What the port has sent, read into the view.  There may be nothing: bytes
+; a poll told of are gone when another program on the port read them first.
+(def app-hear!
   (fn (_ a)
     (def buf (Vector ref 5 a))
     (def n (%int (ptr-call %c-read (Vector ref 2 a) (str->ptr buf) %BUFFER)))
-    (if (< n 1) (%stop! a "port closed")
-      (view-feed! (app-view a) (ptr->int (str->ptr buf)) n))))
+    (match
+      ((< 0 n) (view-feed! (app-view a) (ptr->int (str->ptr buf)) n))
+      ((if (< n 0) (%later? n) #f) a)
+      (#t (%stop! a "port closed")))))
 
 (def %act!
   (fn (_ a action)
@@ -110,11 +125,11 @@
   (fn (_ a timeout)
     (def ready (Sys poll (list (pair (Vector ref 0 a) (list (lit in))) (pair (Vector ref 2 a) (list (lit in)))) timeout))
     (if (null? ready) #f
-      (do (when (%ready? ready (Vector ref 2 a)) (%hear! a))
+      (do (when (%ready? ready (Vector ref 2 a)) (app-hear! a))
           (when (if (null? (app-stopped a)) (%ready? ready (Vector ref 0 a)) #f) (%type! a))
           (view-draw! (app-view a) (Vector ref 1 a))
           (Vector set! 7 (+ 1 (Vector ref 7 a)) a)
           (when (< 63 (Vector ref 7 a)) (do (Heap collect) (Vector set! 7 0 a)))
           #t))))
 
-(provide term/app app-resolve! app-make app-view app-stopped app-step! app-help)
+(provide term/app app-resolve! app-make app-view app-stopped app-step! app-hear! app-help)
