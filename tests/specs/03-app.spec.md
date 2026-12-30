@@ -33,6 +33,20 @@ steps it and answers what it drew.
 ---
     (#t #t #t #t)
 
+### a read that finds nothing does not wait, and the run goes on
+
+```x
+(import term/app app-hear! app-stopped)
+(def r (spec-run))
+(def a (List ref 2 r))
+(app-hear! a)
+(def stopped (app-stopped a))
+(Sys fd-write (first r) "ready")
+(list stopped (spec-has? (spec-step! r 500) "ready"))
+```
+---
+    (() #t)
+
 ### the run stops when the board's end closes
 
 ```x
